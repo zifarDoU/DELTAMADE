@@ -124,7 +124,11 @@
 
         <!-- Custom BodyEnd code is injected here -->
         
-    </body>
+    <script defer src="mobile.js?v=44"></script>
+<style>#dmWebNav{position:fixed;top:max(5px,env(safe-area-inset-top));left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right));display:flex;justify-content:space-between;pointer-events:none;z-index:100001;font:13px system-ui}#dmWebNav a,#dmWebNav button{pointer-events:auto;background:#302738d9;color:white;border:1px solid #917b99;border-radius:8px;padding:8px 12px;text-decoration:none;cursor:pointer}</style>
+<div id="dmWebNav"><a href="https://zifardou.github.io/MES-DE-DICIEMBRE-PARA-MI-LINDA-MADELINE/?deltamade=1">‹ Calendario</a><button id="dmFull" type="button">⛶ Pantalla completa</button></div>
+<script>document.getElementById('dmFull').onclick=async function(){try{if(document.fullscreenElement){await document.exitFullscreen();}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen();}else{this.textContent='Pantalla ampliada';}}catch(e){this.textContent='Pantalla ampliada';}this.blur();window.focus();};document.addEventListener('fullscreenchange',()=>{document.getElementById('dmFull').textContent=document.fullscreenElement?'⛶ Salir':'⛶ Pantalla completa';});</script>
+</body>
 
     <!-- Custom PostBody code is injected here -->
     
