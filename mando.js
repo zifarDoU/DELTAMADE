@@ -7,7 +7,7 @@ const root=document.documentElement,request=root.requestFullscreen||root.webkitR
 const available=!!request && (document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
 const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 let portrait=false,loaded=false,firstTouch=true,manualExit=false,wasFull=false;
-let owner=null,held=0,pulse=0;
+let bounds=null,owner=null,held=0,pulse=0;
 const fingers=new Map();
 const stopped=()=>portrait||document.hidden;
 const focusGame=()=>{if(loaded&&!stopped())game.contentWindow.focus()};
@@ -22,14 +22,14 @@ function poll(keys){
 }
 if(touch) window.dmControls={poll,stopped,activate(){if(firstTouch&&!stopped()){firstTouch=false;expand()}}};
 function center(){
- owner=null;stick.classList.remove('live');knob.style.transform='';held&=~15;pulse&=~15;
+ bounds=null;owner=null;stick.classList.remove('live');knob.style.transform='';held&=~15;pulse&=~15;
 }
 function reset(){
  center();held=pulse=0;fingers.clear();
  for(const b of document.querySelectorAll('[data-key]'))b.classList.remove('live');
 }
 function move(e){
- const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ const r=bounds||(bounds=stick.getBoundingClientRect()),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
  const dist=Math.hypot(x,y),k=Math.min(1,r.width*.218/(dist||1));
  knob.style.transform='translate('+x*k+'px,'+y*k+'px)';
  const bits=dist<r.width*.085?0:[2,3,1,9,8,12,4,6][(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8];
@@ -60,6 +60,7 @@ function expand(){
  try{Promise.resolve(request.call(root)).catch(()=>{})}catch{}
 }
 function layout(){
+ bounds=null;
  const w=body.clientWidth,h=body.clientHeight,was=portrait;
  if(!w||!h)return;
  portrait=touch&&h>=w;
@@ -73,7 +74,7 @@ function layout(){
  body.style.setProperty('--rail',rail+'px');
  body.style.setProperty('--d',d+'px');
  game.style.transform='translate(-50%,-50%) scale('+scale+')';
- if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26b'}else focusGame()}
+ if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26c'}else focusGame()}
 }
 function fullscreenChanged(){
  if(wasFull&&!active()&&!portrait)manualExit=true;
