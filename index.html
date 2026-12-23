@@ -1,26 +1,58 @@
 <!doctype html>
 <html lang="es">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080713">
 <title>DELTAMADE | Madeline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090818">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-html,body{margin:0;overflow:hidden;background:#080713;overscroll-behavior:none}
-iframe{position:fixed;left:50%;top:50%;border:0;transform:translate(-50%,-50%);touch-action:none;image-rendering:pixelated}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow:hidden;background:#090818;color:#fff1d4;overscroll-behavior:none;font-family:monospace}
+body{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+iframe{position:absolute;top:50%;left:50%;border:0;image-rendering:pixelated;transform-origin:center}
+#turn,.rail{display:none}
+.touch .rail{display:block;position:absolute;top:0;bottom:0;width:var(--rail);background:radial-gradient(ellipse at 50% 65%,#23193166,transparent 72%)}
+#left{left:0}#right{right:0}
+button,#stick,#knob{border-radius:50%;border:2px solid #afa0c66b;background:#282538c9;color:#e5ddf3;box-shadow:0 4px 0 #050513,inset 0 2px #ffffff0e}
+button{position:absolute;display:grid;place-items:center;padding:0;font:bold calc(var(--d)*.45) monospace}
+button[hidden]{display:none}
+#stick,#actions{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%)}
+#stick{width:calc(2.42 * var(--d));aspect-ratio:1;background:#191629;box-shadow:inset 0 0 0 5px #0f0d1d,0 3px #03030b}
+#stick svg{position:absolute;width:100%;height:100%;fill:#9a8aaa}
+#knob{position:absolute;inset:23%;background:radial-gradient(circle at 48% 30%,#584967,#30283f);pointer-events:none}
+#stick.live #knob{border-color:#eb99c7}
+#actions{width:calc(var(--d)*2.42);height:calc(var(--d)*2.76)}
+#actions button{width:var(--d);height:var(--d)}
+#z{left:0;bottom:0;color:#ffb4d6;border-color:#ce84a6;background:#392238}
+#x{left:50%;top:50%;transform:translate(-50%,-50%)}
+#c{right:0;top:0;color:#a5eadc;border-color:#639f9e}
+#actions button.live,#tools button:active{background:#725372;color:white;border-color:#ffdaae;box-shadow:0 0 13px #ffabd044}
+#tools{display:flex;position:absolute;justify-content:center;width:100%;top:4%;gap:6px}
+#tools button{position:relative;width:clamp(32px,12vh,44px);aspect-ratio:1;background:#191628;color:#cfc3e0;border:1px solid #524762}
+#tools svg{width:54%;fill:none;stroke:currentColor;stroke-width:2.5}
+.vertical #turn{position:fixed;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;background:radial-gradient(ellipse at bottom,#291838,#090818 75%);z-index:4}
+.vertical .rail{display:none}
+#turn svg{width:96px;color:#ffaad2;margin:30px 0 14px}
+#turn strong{letter-spacing:.22em;font-size:16px}
+h1{font-size:clamp(19px,6vw,27px);margin:10px}
+p{font:16px/1.5 system-ui;color:#d3c8eb;margin:0 22px;max-width:290px}
 </style>
-</head>
 <body>
-<iframe title="DELTAMADE" src="juego.html?v=d9ff3cb284ca" width="640" height="480" allow="autoplay; fullscreen" allowfullscreen></iframe>
-<script>
-const game=document.querySelector('iframe');
-function fit(){
- const scale=Math.min(innerWidth/640,innerHeight/480);
- game.style.transform='translate(-50%,-50%) scale('+scale+')';
-}
-fit();
-addEventListener('resize',fit);
-game.addEventListener('load',()=>game.contentWindow.focus());
-</script>
-</body>
-</html>
+<iframe id="game" title="DELTAMADE" width="640" height="480" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<section id="left" class="rail">
+<div id="stick" aria-label="Movimiento en ocho direcciones">
+<svg viewBox="0 0 100 100"><path d="M46 13l4-5 4 5zM46 87l4 5 4-5zM13 46l-5 4 5 4zM87 46l5 4-5 4z"/></svg>
+<div id="knob"></div></div></section>
+<section id="right" class="rail">
+<div id="tools">
+<button id="pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button id="full" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
+<div id="actions"><button id="z" data-key="4" aria-label="Z, confirmar">Z</button><button id="x" data-key="5" aria-label="X, volver o correr">X</button><button id="c" data-key="6" aria-label="C, memorias">C</button></div>
+</section>
+<section id="turn" role="status"><strong>DELTAMADE</strong>
+<svg viewBox="0 0 96 88" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+<rect x="12" y="39" width="72" height="40" rx="7"/><path d="M74 54v10M25 32V23Q25 10 40 10H57L49 2M57 10L49 19"/>
+<path fill="currentColor" stroke="none" d="M44 56l-4-4h-6v8l10 9 10-9v-8h-6z"/></svg>
+<h1>Gira tu celular</h1><p>Ponlo en horizontal para jugar.</p></section>
+<script src="mando.js?v=26b"></script>
+</body></html>

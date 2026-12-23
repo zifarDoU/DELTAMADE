@@ -1,24 +1,27 @@
-// Mantener el mando de GameMaker. Detectar también tabletas en modo escritorio.
 (()=>{
- const poll=window.gml_Script_dm_pad_poll;
- if(typeof poll==='function'){
-   const seen=new WeakSet();
-   let touched=matchMedia('(pointer: coarse)').matches;
-   window.addEventListener('touchstart',()=>{touched=true},{capture:true,passive:true,once:true});
-   window.gml_Script_dm_pad_poll=function(player,other){
-     if(touched && !seen.has(player)){
-       player.gmldm_pad_on=true;
-       seen.add(player);
-     }
-     return poll.call(this,player,other);
-   };
+ function audio(){
+   const a=window.g_WebAudioContext;
+   if(a && ['suspended','interrupted'].includes(a.state))a.resume().catch(()=>{});
  }
- function activate(){
-   const audio=window.g_WebAudioContext;
-   if(audio && (audio.state==='suspended'||audio.state==='interrupted')){
-     audio.resume().catch(()=>{});
-   }
- }
- for(const name of ['pointerup','touchend','keydown'])window.addEventListener(name,activate,true);
- document.addEventListener('contextmenu',event=>event.preventDefault());
+ for(const event of ['pointerup','touchend','keydown'])addEventListener(event,audio,true);
+ let pad;
+ try{pad=parent.dmControls}catch{}
+ if(!pad)return;
+ addEventListener("pointerup",()=>pad.activate(),true);
+ window.dmAudio=audio;
+ window.dmPause=()=>{
+   const key=window.global?.gmldm_keys?.[7];
+   if(key){keyboard_key_press(key);setTimeout(()=>keyboard_key_release(key),100)}
+ };
+ window.gml_Script_dm_pad_render=()=>{};
+ window.gml_Script_dm_pad_poll=player=>{
+   player.gmldm_pad_on=false;
+   pad.poll(player.gmldm_pad_keys);
+ };
+ const frame=window._LE3;
+ if(typeof frame==='function')window._LE3=function loop(){
+   if(pad.stopped()){requestAnimationFrame(loop);return}
+   return frame.apply(this,arguments);
+ };
+ document.addEventListener('contextmenu',e=>e.preventDefault());
 })();
