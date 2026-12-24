@@ -74,7 +74,7 @@ function layout(){
  body.style.setProperty('--rail',rail+'px');
  body.style.setProperty('--d',d+'px');
  game.style.transform='translate(-50%,-50%) scale('+scale+')';
- if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26c'}else focusGame()}
+ if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26d'}else focusGame()}
 }
 function fullscreenChanged(){
  if(wasFull&&!active()&&!portrait)manualExit=true;
