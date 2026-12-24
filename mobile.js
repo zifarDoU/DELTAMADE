@@ -32,13 +32,13 @@
  const tracks=new Set(["mus/AUDIO_DARKNESS.ogg", "mus/AUDIO_DEFEAT.ogg", "mus/AUDIO_DRONE.ogg", "mus/AUDIO_STORY.ogg", "mus/acid_tunnel.ogg", "mus/battle.ogg", "mus/berdly_chase.ogg", "mus/blue_flower.ogg", "mus/castletown.ogg", "mus/castletown_empty.ogg", "mus/coolbeat.ogg", "mus/cyber.ogg", "mus/cyber_shop.ogg", "mus/cybercity.ogg", "mus/cybercity_old.ogg", "mus/cyberhouse.ogg", "mus/cybershop_christmas.ogg", "mus/dogcheck.ogg", "mus/field_of_hopes_insaneintherain_intro.ogg", "mus/field_of_hopes_insaneintherain_loop.ogg", "mus/hip_shop.ogg", "mus/kingboss.ogg", "mus/lancer.ogg", "mus/legend.ogg", "mus/mansion.ogg", "mus/menu.ogg", "mus/mus_birdnoise.ogg", "mus/noelle_normal.ogg", "mus/queen.ogg", "mus/queen_car_radio.ogg", "mus/rouxls_battle.ogg", "mus/rudebuster_boss.ogg", "mus/ruruskaado.ogg", "mus/shop1.ogg", "mus/town.ogg"]);
  const local=/^(?:deltamade_navidad26_[012]_[01]|dm10_(?:keys|mix)|dm9_keys|dm44_settings)\.ini$/;
  const exists=window.file_exists,readIni=window._cH;
- if(typeof exists==='function'&&typeof readIni==='function'&&typeof window._ny==='function'){
+ if(typeof exists==='function'&&typeof window._ny==='function'){
    window.file_exists=function(name){
      if(mobile && tracks.has(name))return true;
      if(typeof name==="string"&&local.test(name)&&(mobile||name.startsWith("deltamade_navidad26_")))return !!window._ny(name,true);
      return exists.apply(this,arguments);
    };
-   window._cH=function(name,useLocal){
+   if(typeof readIni==='function')window._cH=function(name,useLocal){
      if(useLocal===false&&local.test(name)&&(mobile||name.startsWith("deltamade_navidad26_")))return null;
      return readIni.apply(this,arguments);
    };
@@ -211,6 +211,7 @@
  let labels=new WeakMap();
  // Reutilizar exclusivamente la etiqueta visual. Confirmar siempre vuelve a leer.
  window.gml_Script_book_files_draw=function(p,o){
+   watch(p);
    const prev=rendering;
    rendering=p;
    try{return draw(p,o)}finally{rendering=prev}
@@ -219,7 +220,13 @@
    if(rendering!==p)return check(p,o,i);
    let list=labels.get(p);
    if(!list){list=[];labels.set(p,list)}
-   if(list[i]===undefined)list[i]=check(p,o,i);
+   if(list[i]===undefined){
+     // Las partidas web son locales. El pintado nunca necesita una petición HEAD.
+     const prefix='deltamade_navidad26_'+i+'_';
+     list[i]=typeof window._ny==='function'
+       ? !!(window._ny(prefix+'0.ini',true)||window._ny(prefix+'1.ini',true))
+       : check(p,o,i);
+   }
    return list[i];
  };
  window.gml_Script_dm_latest=function(p,o,i){
@@ -227,17 +234,57 @@
    return latest(p,o,i);
  };
  addEventListener("storage",()=>{labels=new WeakMap()});
- // Una tecla muy breve puede soltarse entre dos lecturas de keyboard_check.
+ // Conservar flancos entre Steps, solo en la lista visible.
+ let owner=null,kind=-1;
+ const pending=[];
+ const reset=()=>{pending.length=0};
+ function watch(p){
+   if(owner!==p||kind!==p.gmlrecord_kind)reset();
+   owner=p;kind=p.gmlrecord_kind;
+ }
+ function ready(){
+   return owner?.gmlmode==='records'&&kind===owner.gmlrecord_kind&&
+     (kind===0||kind===1)&&!document.hidden&&!global.gmldm_wait_release&&
+     !global.gmlkbdBlocked&&window_has_focus();
+ }
+ function enqueue(i){
+   if(!ready())return;
+   if(i===5)reset();
+   if(pending.length<8)pending.push(i);
+ }
+ window.dmSlotMove=enqueue;
+ window.dmSlotReset=reset;
+ addEventListener('blur',reset);
+ document.addEventListener('visibilitychange',reset);
+ addEventListener('keydown',e=>{
+   if(e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!ready())return;
+   const a=global.gmldm_keys,k=e.keyCode||e.which;
+   if(a&&k)for(const i of [5,4,0,2])
+     if(k===a[i]||k===a[i+8]){enqueue(i);break}
+ },true);
  window.gml_Script_book_files_step=function(p,o,ok,back,axis){
-   const a=global.gmldm_keys;
-   if(!ok&&!back&&!axis&&a&&!global.gmldm_wait_release&&!global.gmlkbdBlocked&&window_has_focus()){
+   watch(p);
+   if(!ready())reset();
+   if(pending.length){
+     // La entrada nativa y el evento del navegador representan el mismo toque.
+     if(back)reset();
+     else{
+       if(ok&&!pending.includes(4)&&!pending.includes(5))enqueue(4);
+       const i=pending.shift();
+       back=i===5;ok=i===4;axis=i===0?1:i===2?-1:0;
+     }
+   }else if(!ok&&!back&&!axis&&!global.gmldm_wait_release&&!global.gmlkbdBlocked&&window_has_focus()){
+     const a=global.gmldm_keys;
      const tap=k=>k>0&&keyboard_check_pressed(k)&&!keyboard_check(k);
-     const hit=i=>tap(a[i])||tap(a[i+8]);
+     const hit=i=>a&&(tap(a[i])||tap(a[i+8]));
      if(hit(5))back=true;
      else if(hit(4))ok=true;
      else axis=Number(hit(0))-Number(hit(2));
    }
-   if(ok||back)labels.delete(p);
-   return step(p,o,ok,back,axis);
+   if(ok||back){reset();labels.delete(p)}
+   try{return step(p,o,ok,back,axis)}
+   finally{
+     if(p.gmlmode!=='records'||kind!==p.gmlrecord_kind){reset();owner=null}
+   }
  };
 })();

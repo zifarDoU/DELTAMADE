@@ -135,7 +135,6 @@ window.gml_Script_dm_ink=function gml_Script_dm_ink(_inst,_other,argument0,argum
 	}
 };
 
-try{if(!parent.dmControls)return}catch{return}
 const cache=new Map(),ink=window.gml_Script_dm_ink;
 window.gml_Script_dm_ink=function(i,o,x,y,text,color,w,size,limit,fixed){
  if(typeof text!=='string'||text.length>100||(limit!==undefined&&limit<text.length))

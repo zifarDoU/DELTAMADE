@@ -12,6 +12,7 @@ const fingers=new Map();
 const stopped=()=>portrait||document.hidden;
 const focusGame=()=>{if(loaded&&!stopped())game.contentWindow.focus()};
 function set(mask,bits){
+ if(mask===15&&(bits&~held&5))game.contentWindow.dmSlotMove?.(bits&1?0:2);
  pulse|=bits&~held;
  held=(held&~mask)|bits;
 }
@@ -25,6 +26,7 @@ function center(){
  bounds=null;owner=null;stick.classList.remove('live');knob.style.transform='';held&=~15;pulse&=~15;
 }
 function reset(){
+ game.contentWindow.dmSlotReset?.();
  center();held=pulse=0;fingers.clear();
  for(const b of document.querySelectorAll('[data-key]'))b.classList.remove('live');
 }
@@ -50,6 +52,7 @@ function begin(e){
  else{fingers.set(e.pointerId,b);b.classList.add('live');const bit=1<<Number(b.dataset.key);set(bit,bit)}
 }
 function end(e){
+ if(e.pointerId===owner&&e.type==="pointercancel") game.contentWindow.dmSlotReset?.();
  if(e.pointerId===owner){const tap=e.type==="pointerup"?pulse&15:0;center();pulse|=tap}
  const b=fingers.get(e.pointerId);
  if(!b)return;
@@ -79,7 +82,7 @@ function layout(){
  body.style.setProperty('--rail',rail+'px');
  body.style.setProperty('--d',d+'px');
  game.style.transform='translate(-50%,-50%) scale('+scale+')';
- if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26e'}else focusGame()}
+ if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26f'}else focusGame()}
 }
 function fullscreenChanged(){
  if(wasFull&&!active()&&!portrait)manualExit=true;
