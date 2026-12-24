@@ -33,7 +33,12 @@ function move(e){
  const dist=Math.hypot(x,y),k=Math.min(1,r.width*.218/(dist||1));
  knob.style.transform='translate('+x*k+'px,'+y*k+'px)';
  const bits=dist<r.width*.085?0:[2,3,1,9,8,12,4,6][(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8];
- pulse&=~15;set(15,bits);
+ // Mantener un toque breve hasta que GameMaker lea el mando.
+ if(bits){
+   const pending=pulse&15;
+   pulse&=~15;set(15,bits);
+   if(pending)pulse|=bits;
+ }else held&=~15;
 }
 function begin(e){
  if(stopped()||e.button!==0)return;
@@ -74,7 +79,7 @@ function layout(){
  body.style.setProperty('--rail',rail+'px');
  body.style.setProperty('--d',d+'px');
  game.style.transform='translate(-50%,-50%) scale('+scale+')';
- if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26d'}else focusGame()}
+ if(!loaded||was){expand();if(!loaded){loaded=true;game.src='juego.html?v=pad26e'}else focusGame()}
 }
 function fullscreenChanged(){
  if(wasFull&&!active()&&!portrait)manualExit=true;

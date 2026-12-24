@@ -28,21 +28,22 @@
 
 // DELTAMADE · Solo en el mando táctil. Mantener el almacenamiento de GameMaker.
 (()=>{
- try{if(!parent.dmControls)return}catch{return}
+ let mobile=false;try{mobile=!!parent.dmControls}catch{}
  const tracks=new Set(["mus/AUDIO_DARKNESS.ogg", "mus/AUDIO_DEFEAT.ogg", "mus/AUDIO_DRONE.ogg", "mus/AUDIO_STORY.ogg", "mus/acid_tunnel.ogg", "mus/battle.ogg", "mus/berdly_chase.ogg", "mus/blue_flower.ogg", "mus/castletown.ogg", "mus/castletown_empty.ogg", "mus/coolbeat.ogg", "mus/cyber.ogg", "mus/cyber_shop.ogg", "mus/cybercity.ogg", "mus/cybercity_old.ogg", "mus/cyberhouse.ogg", "mus/cybershop_christmas.ogg", "mus/dogcheck.ogg", "mus/field_of_hopes_insaneintherain_intro.ogg", "mus/field_of_hopes_insaneintherain_loop.ogg", "mus/hip_shop.ogg", "mus/kingboss.ogg", "mus/lancer.ogg", "mus/legend.ogg", "mus/mansion.ogg", "mus/menu.ogg", "mus/mus_birdnoise.ogg", "mus/noelle_normal.ogg", "mus/queen.ogg", "mus/queen_car_radio.ogg", "mus/rouxls_battle.ogg", "mus/rudebuster_boss.ogg", "mus/ruruskaado.ogg", "mus/shop1.ogg", "mus/town.ogg"]);
  const local=/^(?:deltamade_navidad26_[012]_[01]|dm10_(?:keys|mix)|dm9_keys|dm44_settings)\.ini$/;
  const exists=window.file_exists,readIni=window._cH;
  if(typeof exists==='function'&&typeof readIni==='function'&&typeof window._ny==='function'){
    window.file_exists=function(name){
-     if(tracks.has(name))return true;
-     if(typeof name==='string'&&local.test(name))return !!window._ny(name,true);
+     if(mobile && tracks.has(name))return true;
+     if(typeof name==="string"&&local.test(name)&&(mobile||name.startsWith("deltamade_navidad26_")))return !!window._ny(name,true);
      return exists.apply(this,arguments);
    };
    window._cH=function(name,useLocal){
-     if(useLocal===false&&local.test(name))return null;
+     if(useLocal===false&&local.test(name)&&(mobile||name.startsWith("deltamade_navidad26_")))return null;
      return readIni.apply(this,arguments);
    };
  }
+ if(!mobile)return;
  // Solo guardar las consultas del decorado durante Draw, nunca las de Step.
  const scenery=window.gml_Script_dm_scenery,blocked=window.gml_Script_dm_blocked;
  if(typeof scenery!=='function'||typeof blocked!=='function')return;
@@ -196,5 +197,47 @@
      }
    }
    draw_set_alpha(prior);
+ };
+})();
+
+// Selector de partidas · PC y móvil
+(()=>{
+ const draw=window.gml_Script_book_files_draw;
+ const check=window.gml_Script_book_unreadable;
+ const step=window.gml_Script_book_files_step;
+ const latest=window.gml_Script_dm_latest;
+ if(![draw,check,step,latest].every(f=>typeof f==='function'))return;
+ let rendering=null;
+ let labels=new WeakMap();
+ // Reutilizar exclusivamente la etiqueta visual. Confirmar siempre vuelve a leer.
+ window.gml_Script_book_files_draw=function(p,o){
+   const prev=rendering;
+   rendering=p;
+   try{return draw(p,o)}finally{rendering=prev}
+ };
+ window.gml_Script_book_unreadable=function(p,o,i){
+   if(rendering!==p)return check(p,o,i);
+   let list=labels.get(p);
+   if(!list){list=[];labels.set(p,list)}
+   if(list[i]===undefined)list[i]=check(p,o,i);
+   return list[i];
+ };
+ window.gml_Script_dm_latest=function(p,o,i){
+   labels.delete(p);
+   return latest(p,o,i);
+ };
+ addEventListener("storage",()=>{labels=new WeakMap()});
+ // Una tecla muy breve puede soltarse entre dos lecturas de keyboard_check.
+ window.gml_Script_book_files_step=function(p,o,ok,back,axis){
+   const a=global.gmldm_keys;
+   if(!ok&&!back&&!axis&&a&&!global.gmldm_wait_release&&!global.gmlkbdBlocked&&window_has_focus()){
+     const tap=k=>k>0&&keyboard_check_pressed(k)&&!keyboard_check(k);
+     const hit=i=>tap(a[i])||tap(a[i+8]);
+     if(hit(5))back=true;
+     else if(hit(4))ok=true;
+     else axis=Number(hit(0))-Number(hit(2));
+   }
+   if(ok||back)labels.delete(p);
+   return step(p,o,ok,back,axis);
  };
 })();
